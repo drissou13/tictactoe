@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe — Joueur vs Driss Imbattable</title>
+<style>
+:root {
+  --bg: #0f1724;
+  --board: #0b57a4;
+  --cell: #cbd5e1;
+  --p1: #ef4444; /* joueur */
+  --p2: #f59e0b; /* driss */
+  --highlight: rgba(255,255,255,0.08);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+html, body {height: 100%; margin: 0; background: linear-gradient(180deg,#071025 0%, #0b1726 100%); color: #e6eef8; display:flex; align-items:center; justify-content:center;}
+.board {display: grid; grid-template-columns: repeat(3, 120px); grid-gap: 12px; background: var(--board); padding: 12px; border-radius: 12px;}
+.cell {width: 120px; height: 120px; background: var(--highlight); border-radius: 12px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:64px;}
+.cell.win {outline: 4px solid #fff; box-shadow: 0 0 15px 5px #fff; animation: pulse 1s infinite;}
+@keyframes pulse {0% {transform: scale(1);} 50% {transform: scale(1.1);} 100% {transform: scale(1);}}
+.status {margin-top: 20px; text-align:center; font-size: 18px;}
+button{margin-top:12px; padding:8px 16px; border-radius:8px; border:none; cursor:pointer; background:linear-gradient(90deg,#2563eb,#7c3aed); color:white; font-weight:bold;}
+</style>
+</head>
+<body>
+<div>
+  <div class="board" id="board"></div>
+  <div class="status" id="message">À toi de jouer.</div>
+  <button id="resetBtn">Nouvelle partie</button>
+</div>
+<script>
+const PLAYER='X', DRISS='O';
+let board = Array(9).fill('');
+let turn = PLAYER;
+let gameOver = false;
+let winCells = [];
+
+const boardEl = document.getElementById('board');
+const messageEl = document.getElementById('message');
+const resetBtn = document.getElementById('resetBtn');
+resetBtn.addEventListener('click', newGame);
+
+function render(){
+  boardEl.innerHTML='';
+  board.forEach((cell,i)=>{
+    const div = document.createElement('div');
+    div.className='cell';
+    if(winCells.includes(i)) div.classList.add('win');
+    div.innerText=cell;
+    div.addEventListener('click',()=>handleClick(i));
+    boardEl.appendChild(div);
+  });
+}
+
+function handleClick(i){
+  if(board[i]!==''||gameOver||turn!==PLAYER) return;
+  board[i]=PLAYER;
+  if(checkWin(PLAYER)){gameOver=true; messageEl.innerText='Gagné ! Bravo.'; render(); return;}
+  if(board.every(c=>c!=='')){gameOver=true; messageEl.innerText='Match nul.'; render(); return;}
+  turn=DRISS; messageEl.innerText='Driss réfléchit...'; render();
+  setTimeout(drissMove,300);
+}
+
+function drissMove(){
+  const move = getBestMove(board, DRISS);
+  board[move]=DRISS;
+  if(checkWin(DRISS)){gameOver=true; messageEl.innerText='Driss gagne !'; render(); return;}
+  if(board.every(c=>c!=='')){gameOver=true; messageEl.innerText='Match nul.'; render(); return;}
+  turn=PLAYER; messageEl.innerText='À toi de jouer.';
+  render();
+}
+
+function checkWin(p){
+  const combos = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for(const c of combos){
+    if(c.every(i=>board[i]===p)){ winCells=c; return true; }
+  }
+  return false;
+}
+
+function newGame(){board=Array(9).fill(''); turn=PLAYER; gameOver=false; winCells=[]; messageEl.innerText='À toi de jouer.'; render();}
+
+// --- Minimax IA ---
+function getBestMove(b,player){
+  let bestScore = -Infinity;
+  let move;
+  for(let i=0;i<9;i++){
+    if(b[i]===''){
+      b[i]=player;
+      let score = minimax(b,0,false);
+      b[i]='';
+      if(score>bestScore){ bestScore=score; move=i; }
+    }
+  }
+  return move;
+}
+
+function minimax(b,depth,isMaximizing){
+  if(checkStaticWin(b, DRISS)) return 10 - depth;
+  if(checkStaticWin(b, PLAYER)) return depth - 10;
+  if(b.every(c=>c!=='')) return 0;
+
+  if(isMaximizing){
+    let bestScore=-Infinity;
+    for(let i=0;i<9;i++){
+      if(b[i]===''){
+        b[i]=DRISS;
+        let score=minimax(b,depth+1,false);
+        b[i]='';
+        bestScore=Math.max(score,bestScore);
+      }
+    }
+    return bestScore;
+  } else {
+    let bestScore=Infinity;
+    for(let i=0;i<9;i++){
+      if(b[i]===''){
+        b[i]=PLAYER;
+        let score=minimax(b,depth+1,true);
+        b[i]='';
+        bestScore=Math.min(score,bestScore);
+      }
+    }
+    return bestScore;
+  }
+}
+
+function checkStaticWin(b,p){
+  const combos = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for(const c of combos){
+    if(c.every(i=>b[i]===p)) return true;
+  }
+  return false;
+}
+
+render();
+</script>
+</body>
+</html>
